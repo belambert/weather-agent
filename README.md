@@ -33,9 +33,12 @@ The default model is a reasoning ("thinking") variant, so its chain-of-thought
 (`reasoning_content`) is shown too, in a separate panel from tool calls and the
 final answer.
 
-The server's full tool set is enabled via `ENABLED_TOOLS=all` (set in
+The server's tool set is enabled via `ENABLED_TOOLS=all,-summary` (set in
 `config.py`): current conditions, forecast, alerts, air quality, marine,
 historical, lightning, wildfire, river conditions, imagery, and saved locations.
+`get_weather_summary` is deliberately excluded — it's a composite tool that
+bundles several of the above into one call, which would hide steps from the
+per-step display. Excluding it forces the agent to make the individual calls.
 Some sources are region-limited — e.g. NOAA weather *alerts* cover the US only,
 so the agent will report when alerts aren't available for a foreign location.
 

@@ -12,8 +12,11 @@ MCP_COMMAND = "npx"
 MCP_ARGS = ["-y", "@dangahagan/weather-mcp@latest"]
 
 # expose the server's full tool set (air quality, marine, historical, lightning,
-# wildfire, river, imagery, saved locations); "basic" is the server's default
-MCP_ENV = {"ENABLED_TOOLS": "all"}
+# wildfire, river, imagery, saved locations); "basic" is the server's default.
+# get_weather_summary is excluded: it's a composite tool that bundles current
+# conditions + forecast + alerts into one call, which defeats visibility into
+# each step. Excluding it forces the agent to call the atomic tools instead.
+MCP_ENV = {"ENABLED_TOOLS": "all,-summary"}
 
 SYSTEM_PROMPT = (
     "You are a friendly weather assistant. "
