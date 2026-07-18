@@ -23,6 +23,11 @@ arguments, the raw tool result, and the final answer — so you can watch it wor
     │ Partly cloudy, 68°F (feels 64°F)…       │
     ╰──────────────────────────────────────────╯
     weather › It's partly cloudy in Paris, 20°C (68°F)…      # model's final answer
+    2 tool calls · 412 tokens (350 in / 62 out, 18 reasoning) · $0.0002
+
+After the final answer, a summary line shows the cost of that turn: how many
+tool calls were made and the token/cost breakdown (prompt vs. completion vs.
+reasoning tokens), using the provider-reported cost when available.
 
 The agent loop lives in `agent.py` and is deliberately UI-agnostic: `run_turn`
 is an async generator that *yields* a typed event per step, and the CLI

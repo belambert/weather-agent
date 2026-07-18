@@ -69,6 +69,13 @@ def _render(event: object):
             console.print(
                 Panel(Markdown(text), title="weather", border_style="green", expand=False)
             )
+        case ag.Stats(tool_calls, prompt_tokens, completion_tokens, reasoning_tokens, cost_usd):
+            console.print(
+                f"[dim]{tool_calls} tool call{'s' if tool_calls != 1 else ''} · "
+                f"{prompt_tokens + completion_tokens} tokens "
+                f"({prompt_tokens} in / {completion_tokens} out, "
+                f"{reasoning_tokens} reasoning) · ${cost_usd:.4f}[/]"
+            )
 
 
 def main():

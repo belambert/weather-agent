@@ -57,6 +57,15 @@ class FinalAnswer:
     text: str
 
 
+@dataclass
+class Stats:
+    tool_calls: int
+    prompt_tokens: int
+    completion_tokens: int
+    reasoning_tokens: int
+    cost_usd: float
+
+
 # --- agent -------------------------------------------------------------------
 
 
@@ -73,10 +82,15 @@ class Agent:
 
         `messages` is mutated in place so conversation state carries across turns.
         """
+        stats = Stats(
+            tool_calls=0, prompt_tokens=0, completion_tokens=0, reasoning_tokens=0, cost_usd=0.0
+        )
+
         while True:
             resp = await litellm.acompletion(
                 model=self.model, messages=messages, tools=self.tools, tool_choice="auto"
             )
+            _accumulate_usage(stats, resp)
             msg = resp.choices[0].message
             messages.append(msg.model_dump())
 
@@ -86,12 +100,14 @@ class Agent:
 
             if not msg.tool_calls:
                 yield FinalAnswer(msg.content or "")
+                yield stats
                 return
 
             if msg.content:
                 yield ModelThinking(msg.content)
 
             for tc in msg.tool_calls:
+                stats.tool_calls += 1
                 args = json.loads(tc.function.arguments or "{}")
                 yield ToolCall(tc.function.name, args)
 
@@ -134,3 +150,17 @@ def new_conversation() -> list[dict]:
 def _result_text(result) -> str:
     parts = [c.text for c in result.content if getattr(c, "type", None) == "text"]
     return "\n".join(parts) if parts else str(result.content)
+
+
+def _accumulate_usage(stats: Stats, resp) -> None:
+    usage = resp.usage
+    stats.prompt_tokens += usage.prompt_tokens
+    stats.completion_tokens += usage.completion_tokens
+    details = usage.completion_tokens_details
+    stats.reasoning_tokens += getattr(details, "reasoning_tokens", None) or 0
+
+    # prefer the provider-reported actual cost over litellm's local price-table estimate
+    cost = getattr(usage, "cost", None)
+    if cost is None:
+        cost = litellm.completion_cost(completion_response=resp) or 0.0
+    stats.cost_usd += cost
