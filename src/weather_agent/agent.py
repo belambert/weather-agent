@@ -31,6 +31,11 @@ class ToolsLoaded:
 
 
 @dataclass
+class Reasoning:
+    text: str  # the model's chain-of-thought, when the model exposes one
+
+
+@dataclass
 class ModelThinking:
     text: str  # assistant commentary that accompanies a tool call
 
@@ -74,6 +79,10 @@ class Agent:
             )
             msg = resp.choices[0].message
             messages.append(msg.model_dump())
+
+            reasoning = getattr(msg, "reasoning_content", None)
+            if reasoning:
+                yield Reasoning(reasoning)
 
             if not msg.tool_calls:
                 yield FinalAnswer(msg.content or "")

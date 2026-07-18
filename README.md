@@ -29,6 +29,10 @@ is an async generator that *yields* a typed event per step, and the CLI
 (`cli.py`) renders them. Tool definitions are **discovered at runtime** from the
 MCP server (`litellm.experimental_mcp_client.load_mcp_tools`), not hand-written.
 
+The default model is a reasoning ("thinking") variant, so its chain-of-thought
+(`reasoning_content`) is shown too, in a separate panel from tool calls and the
+final answer.
+
 The server's full tool set is enabled via `ENABLED_TOOLS=all` (set in
 `config.py`): current conditions, forecast, alerts, air quality, marine,
 historical, lightning, wildfire, river conditions, imagery, and saved locations.
@@ -54,24 +58,26 @@ Start the chat:
 
     uv run weather-agent
 
-Pick a different model (any OpenRouter model id that supports tool calling):
+Pick a different model (any OpenRouter model id that supports tool calling;
+pick a "thinking"/reasoning variant to see its chain-of-thought too):
 
     uv run weather-agent --model openrouter/meta-llama/llama-3.3-70b-instruct
 
 or set a default via the environment:
 
-    export WEATHER_AGENT_MODEL=openrouter/qwen/qwen3-235b-a22b-2507
+    export WEATHER_AGENT_MODEL=openrouter/qwen/qwen3-235b-a22b-thinking-2507
 
 Type `exit` (or Ctrl-D) to quit.
 
 ## Configuration
 
-| Variable              | Default                                | Purpose               |
-| --------------------- | -------------------------------------- | --------------------- |
-| `OPENROUTER_API_KEY`  | *(required)*                           | OpenRouter credential |
-| `WEATHER_AGENT_MODEL` | `openrouter/qwen/qwen3-235b-a22b-2507` | Default model id      |
+| Variable              | Default                                        | Purpose               |
+| --------------------- | ----------------------------------------------- | --------------------- |
+| `OPENROUTER_API_KEY`  | *(required)*                                    | OpenRouter credential |
+| `WEATHER_AGENT_MODEL` | `openrouter/qwen/qwen3-235b-a22b-thinking-2507` | Default model id      |
 
-The default is an affordable open-weights model with reliable tool calling.
+The default is an affordable open-weights reasoning model with reliable tool
+calling.
 
 ## Observability (later)
 

@@ -53,6 +53,8 @@ def _tool_names(agent: ag.Agent) -> list[str]:
 
 def _render(event: object):
     match event:
+        case ag.Reasoning(text):
+            console.print(Panel(text, title="reasoning", border_style="magenta", expand=False))
         case ag.ModelThinking(text):
             console.print(f"[dim italic]{text}[/]")
         case ag.ToolCall(name, args):

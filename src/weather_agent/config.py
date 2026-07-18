@@ -3,7 +3,8 @@
 import os
 
 # any OpenRouter-hosted model id works; override with WEATHER_AGENT_MODEL
-DEFAULT_MODEL = os.getenv("WEATHER_AGENT_MODEL", "openrouter/qwen/qwen3-235b-a22b-2507")
+# the "thinking" variant emits reasoning_content, which the CLI displays
+DEFAULT_MODEL = os.getenv("WEATHER_AGENT_MODEL", "openrouter/qwen/qwen3-235b-a22b-thinking-2507")
 
 # command that launches the external weather MCP server over stdio
 # (weather-mcp: https://github.com/weather-mcp/weather-mcp, run via npx)
