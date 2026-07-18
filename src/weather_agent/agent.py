@@ -2,8 +2,7 @@
 
 The agent loop is deliberately transport-agnostic about the UI: `run_turn` is an
 async generator that *yields* a typed event for every step it takes (tool call,
-tool result, final answer), leaving all rendering to the caller. That same seam
-is where a langfuse/arize tracer would later hook in.
+tool result, final answer), leaving all rendering to the caller.
 """
 
 import json
@@ -17,9 +16,10 @@ from litellm import experimental_mcp_client
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import get_default_environment, stdio_client
 
-from .config import MCP_ARGS, MCP_COMMAND, MCP_ENV, SYSTEM_PROMPT
+from .config import ENABLED_CALLBACKS, MCP_ARGS, MCP_COMMAND, MCP_ENV, SYSTEM_PROMPT
 
 litellm.suppress_debug_info = True
+litellm.callbacks = ENABLED_CALLBACKS
 
 
 # --- step events emitted by run_turn -----------------------------------------

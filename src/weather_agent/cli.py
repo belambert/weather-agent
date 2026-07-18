@@ -9,7 +9,7 @@ from rich.markdown import Markdown
 from rich.panel import Panel
 
 from . import agent as ag
-from .config import DEFAULT_MODEL
+from .config import DEFAULT_MODEL, ENABLED_CALLBACKS
 
 app = typer.Typer(add_completion=False, help="Chat with a weather agent.")
 console = Console()
@@ -26,6 +26,8 @@ def chat(model: str = typer.Option(DEFAULT_MODEL, help="OpenRouter model id.")):
 
 async def _chat(model: str):
     console.print(f"[bold]weather agent[/] · [dim]{model}[/] · type 'exit' to quit\n")
+    observability = ", ".join(ENABLED_CALLBACKS) if ENABLED_CALLBACKS else "none"
+    console.print(f"[dim]observability: {observability}[/]\n")
     messages = ag.new_conversation()
 
     async with ag.connect(model) as agent:

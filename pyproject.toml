@@ -16,6 +16,13 @@ dependencies = [
     "typer>=0.27.0",
 ]
 
+[project.optional-dependencies]
+observability = [
+    "langfuse<3",
+    "opentelemetry-exporter-otlp>=1.27.0",
+    "grpcio>=1.66.0",
+]
+
 [project.scripts]
 weather-agent = "weather_agent.cli:main"
 

@@ -87,12 +87,30 @@ Type `exit` (or Ctrl-D) to quit.
 The default is an affordable open-weights reasoning model with reliable tool
 calling.
 
-## Observability (later)
+## Observability
 
-The single `run_turn` event stream is the intended seam for tracing. litellm
-has first-class callbacks for Langfuse and Arize — when you're ready, set
-`litellm.callbacks = ["langfuse"]` (or `["arize"]`) and provide the relevant
-keys; no changes to the agent loop are needed.
+Tracing to [Langfuse](https://langfuse.com) and/or [Arize](https://arize.com)
+is opt-in and turns on automatically once the relevant env vars are set —
+each backend is independent, so you can enable either, both, or neither.
+
+Install the extra dependencies first:
+
+    uv sync --extra observability
+
+Then set the env vars for whichever backend(s) you want:
+
+| Backend  | Required env vars                            | Optional              |
+| -------- | -------------------------------------------- | --------------------- |
+| Langfuse | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | `LANGFUSE_HOST`       |
+| Arize    | `ARIZE_SPACE_ID`, `ARIZE_API_KEY`            | `ARIZE_PROJECT_NAME`  |
+
+The CLI's startup banner shows which backend(s) are active
+(`observability: langfuse`, `none`, etc.). This is wired up via
+`litellm.callbacks` (`config.ENABLED_CALLBACKS`) — no changes to the agent
+loop were needed, since litellm logs each completion call automatically.
+
+Note: the `langfuse` package is pinned to `<3` — this litellm version's
+integration targets the v2 SDK API and errors on import with v3+.
 
 ## Development
 

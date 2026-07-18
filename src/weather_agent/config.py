@@ -18,6 +18,18 @@ MCP_ARGS = ["-y", "@dangahagan/weather-mcp@latest"]
 # each step. Excluding it forces the agent to call the atomic tools instead.
 MCP_ENV = {"ENABLED_TOOLS": "all,-summary"}
 
+# Observability (optional): each backend turns on automatically once its env
+# vars are set. Install extras first: `uv sync --extra observability`.
+#   Langfuse: LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (LANGFUSE_HOST optional)
+#   Arize:    ARIZE_SPACE_ID, ARIZE_API_KEY (ARIZE_PROJECT_NAME optional)
+_CALLBACK_ENV_VARS = {
+    "langfuse": ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"),
+    "arize": ("ARIZE_SPACE_ID", "ARIZE_API_KEY"),
+}
+ENABLED_CALLBACKS = [
+    name for name, keys in _CALLBACK_ENV_VARS.items() if all(os.getenv(k) for k in keys)
+]
+
 SYSTEM_PROMPT = (
     "You are a friendly weather assistant. "
     "When the user names a place, FIRST call `search_location` to resolve it to "
