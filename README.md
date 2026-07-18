@@ -14,11 +14,15 @@ arguments, the raw tool result, and the final answer — so you can watch it wor
 ## How it works
 
     you › what's the weather in Paris?
-      → call get_current_conditions(city_name='Paris')   # tool the model chose
-    ╭──── result · get_current_conditions ────╮           # what the MCP server returned
+      → call search_location(query='Paris')                    # resolve to lat/long first
+    ╭──── result · search_location ────╮
+    │ Paris, Ile-de-France (48.85, 2.35)│
+    ╰───────────────────────────────────╯
+      → call get_current_conditions(latitude=48.85, longitude=2.35)
+    ╭──── result · get_current_conditions ────╮              # what the MCP server returned
     │ Partly cloudy, 68°F (feels 64°F)…       │
     ╰──────────────────────────────────────────╯
-    weather › It's partly cloudy in Paris, 20°C (68°F)…   # model's final answer
+    weather › It's partly cloudy in Paris, 20°C (68°F)…      # model's final answer
 
 The agent loop lives in `agent.py` and is deliberately UI-agnostic: `run_turn`
 is an async generator that *yields* a typed event per step, and the CLI
