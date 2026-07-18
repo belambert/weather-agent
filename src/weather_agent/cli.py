@@ -32,6 +32,8 @@ async def _chat(model: str):
 
     async with ag.connect(model) as agent:
         console.print(f"[dim]connected to MCP server · tools: {', '.join(_tool_names(agent))}[/]\n")
+        if ENABLED_CALLBACKS:
+            console.print(f"[dim]session: {agent.session_id}[/]\n")
         while True:
             try:
                 user = console.input("[bold cyan]you ›[/] ").strip()

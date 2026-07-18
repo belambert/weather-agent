@@ -113,6 +113,14 @@ The CLI's startup banner shows which backend(s) are active
 `litellm.callbacks` (`config.ENABLED_CALLBACKS`) — no changes to the agent
 loop were needed, since litellm logs each completion call automatically.
 
+**Sessions**: each CLI run generates one `session_id` (shown in the startup
+banner as `session: ...` when observability is on) that's attached to every
+completion call in the conversation, so a Langfuse/Arize session groups all of
+that run's turns. Each turn additionally gets its own `trace_id` — litellm
+defaults to using `session_id` as the trace id too when no `trace_id` is set,
+which collapses every turn in the conversation into one trace instead of one
+trace per turn, so we set it explicitly.
+
 Note: the `langfuse` package is pinned to `<3` — this litellm version's
 integration targets the v2 SDK API and errors on import with v3+.
 

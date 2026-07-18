@@ -7,6 +7,7 @@ tool result, final answer), leaving all rendering to the caller.
 
 import json
 import os
+import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import AsyncIterator
@@ -72,10 +73,11 @@ class Stats:
 class Agent:
     """Runs the completion/tool-call loop against a live MCP session."""
 
-    def __init__(self, model: str, session: ClientSession, tools: list[dict]):
+    def __init__(self, model: str, session: ClientSession, tools: list[dict], session_id: str):
         self.model = model
         self.session = session
         self.tools = tools
+        self.session_id = session_id
 
     async def run_turn(self, messages: list[dict]) -> AsyncIterator[object]:
         """Drive one user turn to completion, yielding a step event each hop.
@@ -86,9 +88,25 @@ class Agent:
             tool_calls=0, prompt_tokens=0, completion_tokens=0, reasoning_tokens=0, cost_usd=0.0
         )
 
+        # session_id (stable for the whole conversation) groups this turn's
+        # trace with other turns' traces in Langfuse; trace_id (fresh per turn)
+        # keeps each turn's hops as one trace instead of collapsing the whole
+        # session into a single trace, which is what litellm does when only
+        # session_id is given. Arize's OTel path reads the session grouping
+        # from user_api_key_end_user_id instead.
+        metadata = {
+            "session_id": self.session_id,
+            "trace_id": uuid.uuid4().hex,
+            "user_api_key_end_user_id": self.session_id,
+        }
+
         while True:
             resp = await litellm.acompletion(
-                model=self.model, messages=messages, tools=self.tools, tool_choice="auto"
+                model=self.model,
+                messages=messages,
+                tools=self.tools,
+                tool_choice="auto",
+                metadata=metadata,
             )
             _accumulate_usage(stats, resp)
             msg = resp.choices[0].message
@@ -129,18 +147,23 @@ class Agent:
 
 @asynccontextmanager
 async def connect(model: str) -> AsyncIterator[Agent]:
-    """Spawn the MCP server, discover its tools, and yield a ready Agent."""
+    """Spawn the MCP server, discover its tools, and yield a ready Agent.
+
+    One session_id is generated per connection (i.e. per CLI run) and reused
+    across all turns, so observability backends group the whole conversation.
+    """
     # merge onto a base env (PATH etc.) since stdio replaces, not extends, it
     env = {**get_default_environment(), **MCP_ENV}
     params = StdioServerParameters(command=MCP_COMMAND, args=MCP_ARGS, env=env)
+    session_id = uuid.uuid4().hex
     with open(os.devnull, "w") as devnull:  # keep the server's logs off our chat
         async with stdio_client(params, errlog=devnull) as (read, write):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
+            async with ClientSession(read, write) as mcp_session:
+                await mcp_session.initialize()
                 tools = await experimental_mcp_client.load_mcp_tools(
-                    session=session, format="openai"
+                    session=mcp_session, format="openai"
                 )
-                yield Agent(model, session, tools)
+                yield Agent(model, mcp_session, tools, session_id)
 
 
 def new_conversation() -> list[dict]:
