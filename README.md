@@ -1,0 +1,83 @@
+# Weather Agent
+
+A small terminal weather assistant. It talks to a language model through
+[litellm](https://github.com/BerriAI/litellm) → [OpenRouter](https://openrouter.ai),
+and gets its weather tools from an external
+[MCP](https://modelcontextprotocol.io) server
+([`weather-mcp`](https://github.com/weather-mcp/weather-mcp), backed by free public
+data sources — NOAA, [Open-Meteo](https://open-meteo.com), USGS — global, no
+weather API key).
+
+The chat interface prints **each step the agent takes** — every tool call, its
+arguments, the raw tool result, and the final answer — so you can watch it work.
+
+## How it works
+
+    you › what's the weather in Paris?
+      → call get_current_conditions(city_name='Paris')   # tool the model chose
+    ╭──── result · get_current_conditions ────╮           # what the MCP server returned
+    │ Partly cloudy, 68°F (feels 64°F)…       │
+    ╰──────────────────────────────────────────╯
+    weather › It's partly cloudy in Paris, 20°C (68°F)…   # model's final answer
+
+The agent loop lives in `agent.py` and is deliberately UI-agnostic: `run_turn`
+is an async generator that *yields* a typed event per step, and the CLI
+(`cli.py`) renders them. Tool definitions are **discovered at runtime** from the
+MCP server (`litellm.experimental_mcp_client.load_mcp_tools`), not hand-written.
+
+The server's full tool set is enabled via `ENABLED_TOOLS=all` (set in
+`config.py`): current conditions, forecast, alerts, air quality, marine,
+historical, lightning, wildfire, river conditions, imagery, and saved locations.
+Some sources are region-limited — e.g. NOAA weather *alerts* cover the US only,
+so the agent will report when alerts aren't available for a foreign location.
+
+## Setup
+
+The weather MCP server runs via `npx`, so you need Node.js (which provides
+`npx`) on your PATH. The first run downloads and caches the server package.
+
+Install Python dependencies:
+
+    uv sync
+
+Set your OpenRouter API key:
+
+    export OPENROUTER_API_KEY=sk-or-...
+
+## Usage
+
+Start the chat:
+
+    uv run weather-agent
+
+Pick a different model (any OpenRouter model id that supports tool calling):
+
+    uv run weather-agent --model openrouter/meta-llama/llama-3.3-70b-instruct
+
+or set a default via the environment:
+
+    export WEATHER_AGENT_MODEL=openrouter/qwen/qwen3-235b-a22b-2507
+
+Type `exit` (or Ctrl-D) to quit.
+
+## Configuration
+
+| Variable              | Default                                | Purpose               |
+| --------------------- | -------------------------------------- | --------------------- |
+| `OPENROUTER_API_KEY`  | *(required)*                           | OpenRouter credential |
+| `WEATHER_AGENT_MODEL` | `openrouter/qwen/qwen3-235b-a22b-2507` | Default model id      |
+
+The default is an affordable open-weights model with reliable tool calling.
+
+## Observability (later)
+
+The single `run_turn` event stream is the intended seam for tracing. litellm
+has first-class callbacks for Langfuse and Arize — when you're ready, set
+`litellm.callbacks = ["langfuse"]` (or `["arize"]`) and provide the relevant
+keys; no changes to the agent loop are needed.
+
+## Development
+
+    uv run pytest              # tests
+    uv run black .             # format
+    uv run isort .             # sort imports

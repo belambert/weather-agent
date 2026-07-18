@@ -1,0 +1,127 @@
+"""A minimal tool-calling agent whose tools are discovered from an MCP server.
+
+The agent loop is deliberately transport-agnostic about the UI: `run_turn` is an
+async generator that *yields* a typed event for every step it takes (tool call,
+tool result, final answer), leaving all rendering to the caller. That same seam
+is where a langfuse/arize tracer would later hook in.
+"""
+
+import json
+import os
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from typing import AsyncIterator
+
+import litellm
+from litellm import experimental_mcp_client
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import get_default_environment, stdio_client
+
+from .config import MCP_ARGS, MCP_COMMAND, MCP_ENV, SYSTEM_PROMPT
+
+litellm.suppress_debug_info = True
+
+
+# --- step events emitted by run_turn -----------------------------------------
+
+
+@dataclass
+class ToolsLoaded:
+    names: list[str]
+
+
+@dataclass
+class ModelThinking:
+    text: str  # assistant commentary that accompanies a tool call
+
+
+@dataclass
+class ToolCall:
+    name: str
+    args: dict
+
+
+@dataclass
+class ToolResult:
+    name: str
+    text: str
+
+
+@dataclass
+class FinalAnswer:
+    text: str
+
+
+# --- agent -------------------------------------------------------------------
+
+
+class Agent:
+    """Runs the completion/tool-call loop against a live MCP session."""
+
+    def __init__(self, model: str, session: ClientSession, tools: list[dict]):
+        self.model = model
+        self.session = session
+        self.tools = tools
+
+    async def run_turn(self, messages: list[dict]) -> AsyncIterator[object]:
+        """Drive one user turn to completion, yielding a step event each hop.
+
+        `messages` is mutated in place so conversation state carries across turns.
+        """
+        while True:
+            resp = await litellm.acompletion(
+                model=self.model, messages=messages, tools=self.tools, tool_choice="auto"
+            )
+            msg = resp.choices[0].message
+            messages.append(msg.model_dump())
+
+            if not msg.tool_calls:
+                yield FinalAnswer(msg.content or "")
+                return
+
+            if msg.content:
+                yield ModelThinking(msg.content)
+
+            for tc in msg.tool_calls:
+                args = json.loads(tc.function.arguments or "{}")
+                yield ToolCall(tc.function.name, args)
+
+                result = await experimental_mcp_client.call_openai_tool(
+                    session=self.session, openai_tool=tc.model_dump()
+                )
+                text = _result_text(result)
+                yield ToolResult(tc.function.name, text)
+
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "name": tc.function.name,
+                        "content": text,
+                    }
+                )
+
+
+@asynccontextmanager
+async def connect(model: str) -> AsyncIterator[Agent]:
+    """Spawn the MCP server, discover its tools, and yield a ready Agent."""
+    # merge onto a base env (PATH etc.) since stdio replaces, not extends, it
+    env = {**get_default_environment(), **MCP_ENV}
+    params = StdioServerParameters(command=MCP_COMMAND, args=MCP_ARGS, env=env)
+    with open(os.devnull, "w") as devnull:  # keep the server's logs off our chat
+        async with stdio_client(params, errlog=devnull) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                tools = await experimental_mcp_client.load_mcp_tools(
+                    session=session, format="openai"
+                )
+                yield Agent(model, session, tools)
+
+
+def new_conversation() -> list[dict]:
+    return [{"role": "system", "content": SYSTEM_PROMPT}]
+
+
+def _result_text(result) -> str:
+    parts = [c.text for c in result.content if getattr(c, "type", None) == "text"]
+    return "\n".join(parts) if parts else str(result.content)

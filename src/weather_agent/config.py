@@ -1,0 +1,22 @@
+"""Runtime configuration, sourced from the environment."""
+
+import os
+
+# any OpenRouter-hosted model id works; override with WEATHER_AGENT_MODEL
+DEFAULT_MODEL = os.getenv("WEATHER_AGENT_MODEL", "openrouter/qwen/qwen3-235b-a22b-2507")
+
+# command that launches the external weather MCP server over stdio
+# (weather-mcp: https://github.com/weather-mcp/weather-mcp, run via npx)
+MCP_COMMAND = "npx"
+MCP_ARGS = ["-y", "@dangahagan/weather-mcp@latest"]
+
+# expose the server's full tool set (air quality, marine, historical, lightning,
+# wildfire, river, imagery, saved locations); "basic" is the server's default
+MCP_ENV = {"ENABLED_TOOLS": "all"}
+
+SYSTEM_PROMPT = (
+    "You are a concise, friendly weather assistant. "
+    "Answer questions using the provided weather tools. Pass the place the "
+    "user names as the `city_name` argument. Always base answers on real tool "
+    "results, never guess. Report temperatures in both Celsius and Fahrenheit."
+)
