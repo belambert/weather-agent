@@ -5,6 +5,7 @@ import os
 
 import typer
 from rich.console import Console
+from rich.markdown import Markdown
 from rich.panel import Panel
 
 from . import agent as ag
@@ -61,9 +62,13 @@ def _render(event: object):
             args_str = ", ".join(f"{k}={v!r}" for k, v in args.items())
             console.print(f"  [yellow]→ call[/] [bold]{name}[/]([dim]{args_str}[/])")
         case ag.ToolResult(name, text):
-            console.print(Panel(text, title=f"result · {name}", border_style="dim", expand=False))
+            console.print(
+                Panel(Markdown(text), title=f"result · {name}", border_style="dim", expand=False)
+            )
         case ag.FinalAnswer(text):
-            console.print(f"[bold green]weather ›[/] {text}")
+            console.print(
+                Panel(Markdown(text), title="weather", border_style="green", expand=False)
+            )
 
 
 def main():
