@@ -20,11 +20,15 @@ MCP_ENV = {"ENABLED_TOOLS": "all,-summary"}
 
 # Observability (optional): each backend turns on automatically once its env
 # vars are set. Install extras first: `uv sync --extra observability`.
-#   Langfuse: LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (LANGFUSE_HOST optional)
-#   Arize:    ARIZE_SPACE_ID, ARIZE_API_KEY (ARIZE_PROJECT_NAME optional)
+#   Langfuse:      LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (LANGFUSE_HOST optional)
+#   Arize AX:      ARIZE_SPACE_ID, ARIZE_API_KEY (ARIZE_PROJECT_NAME optional)
+#   Arize Phoenix: PHOENIX_API_KEY, PHOENIX_COLLECTOR_ENDPOINT (PHOENIX_PROJECT_NAME optional)
+#   AX and Phoenix are separate litellm callbacks/products; use whichever your
+#   Arize dashboard gave you keys for.
 _CALLBACK_ENV_VARS = {
     "langfuse": ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"),
     "arize": ("ARIZE_SPACE_ID", "ARIZE_API_KEY"),
+    "arize_phoenix": ("PHOENIX_API_KEY", "PHOENIX_COLLECTOR_ENDPOINT"),
 }
 ENABLED_CALLBACKS = [
     name for name, keys in _CALLBACK_ENV_VARS.items() if all(os.getenv(k) for k in keys)

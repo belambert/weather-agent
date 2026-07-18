@@ -91,7 +91,10 @@ calling.
 
 Tracing to [Langfuse](https://langfuse.com) and/or [Arize](https://arize.com)
 is opt-in and turns on automatically once the relevant env vars are set —
-each backend is independent, so you can enable either, both, or neither.
+each backend is independent, so you can enable any combination.
+
+Arize AX (space-based) and Arize Phoenix are separate products with separate
+litellm callbacks; use whichever env vars your Arize dashboard gave you.
 
 Install the extra dependencies first:
 
@@ -99,10 +102,11 @@ Install the extra dependencies first:
 
 Then set the env vars for whichever backend(s) you want:
 
-| Backend  | Required env vars                            | Optional              |
-| -------- | -------------------------------------------- | --------------------- |
-| Langfuse | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | `LANGFUSE_HOST`       |
-| Arize    | `ARIZE_SPACE_ID`, `ARIZE_API_KEY`            | `ARIZE_PROJECT_NAME`  |
+| Backend       | Required env vars                               | Optional               |
+| ------------- | ----------------------------------------------- | ---------------------- |
+| Langfuse      | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`    | `LANGFUSE_HOST`        |
+| Arize AX      | `ARIZE_SPACE_ID`, `ARIZE_API_KEY`               | `ARIZE_PROJECT_NAME`   |
+| Arize Phoenix | `PHOENIX_API_KEY`, `PHOENIX_COLLECTOR_ENDPOINT` | `PHOENIX_PROJECT_NAME` |
 
 The CLI's startup banner shows which backend(s) are active
 (`observability: langfuse`, `none`, etc.). This is wired up via

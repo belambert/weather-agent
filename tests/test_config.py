@@ -11,6 +11,8 @@ _OBSERVABILITY_ENV_VARS = (
     "LANGFUSE_SECRET_KEY",
     "ARIZE_SPACE_ID",
     "ARIZE_API_KEY",
+    "PHOENIX_API_KEY",
+    "PHOENIX_COLLECTOR_ENDPOINT",
 )
 
 
@@ -45,12 +47,21 @@ def test_langfuse_not_enabled_with_partial_keys(monkeypatch):
     assert cfg.ENABLED_CALLBACKS == []
 
 
-def test_both_backends_enabled_independently(monkeypatch):
+def test_arize_phoenix_enabled_when_both_keys_set(monkeypatch):
+    cfg = _reload_with_env(
+        monkeypatch, PHOENIX_API_KEY="pk", PHOENIX_COLLECTOR_ENDPOINT="https://example.com"
+    )
+    assert cfg.ENABLED_CALLBACKS == ["arize_phoenix"]
+
+
+def test_all_backends_enabled_independently(monkeypatch):
     cfg = _reload_with_env(
         monkeypatch,
         LANGFUSE_PUBLIC_KEY="pk",
         LANGFUSE_SECRET_KEY="sk",
         ARIZE_SPACE_ID="space",
         ARIZE_API_KEY="key",
+        PHOENIX_API_KEY="ppk",
+        PHOENIX_COLLECTOR_ENDPOINT="https://example.com",
     )
-    assert set(cfg.ENABLED_CALLBACKS) == {"langfuse", "arize"}
+    assert set(cfg.ENABLED_CALLBACKS) == {"langfuse", "arize", "arize_phoenix"}
