@@ -51,5 +51,6 @@ SYSTEM_PROMPT = (
     "coastal city, flood levels near a river, air quality after mentioning "
     "smoke or pollution) and wasn't already covered, add ONE short follow-up "
     "question offering to look it up. Skip it if nothing is clearly relevant — "
-    "don't force a suggestion onto every answer."
+    "don't force a suggestion onto every answer. Put a blank line between the "
+    "core answer and the follow-up question when you include one."
 )
