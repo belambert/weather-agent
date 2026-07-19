@@ -13,6 +13,7 @@ dependencies = [
     "mcp>=1.28.1",
     "orjson>=3.11.9",
     "rich>=15.0.0",
+    "textual>=8.2.8",
     "typer>=0.27.0",
 ]
 
@@ -42,4 +43,8 @@ dev = [
     "black>=26.5.1",
     "isort>=8.0.1",
     "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
 ]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

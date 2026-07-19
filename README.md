@@ -8,31 +8,38 @@ and gets its weather tools from an external
 data sources — NOAA, [Open-Meteo](https://open-meteo.com), USGS — global, no
 weather API key).
 
-The chat interface prints **each step the agent takes** — every tool call, its
+The chat interface shows **each step the agent takes** — every tool call, its
 arguments, the raw tool result, and the final answer — so you can watch it work.
+It's a [Textual](https://textual.textualize.io) app, so the noisy panels are
+**collapsed by default and expand when you click them**.
 
 ## How it works
 
     you › what's the weather in Paris?
-      → call search_location(query='Paris')                    # resolve to lat/long first
-    ╭──── result · search_location ────╮
-    │ Paris, Ile-de-France (48.85, 2.35)│
-    ╰───────────────────────────────────╯
-      → call get_current_conditions(latitude=48.85, longitude=2.35)
-    ╭──── result · get_current_conditions ────╮              # what the MCP server returned
-    │ Partly cloudy, 68°F (feels 64°F)…       │
-    ╰──────────────────────────────────────────╯
-    weather › It's partly cloudy in Paris, 20°C (68°F)…      # model's final answer
+     ▶ reasoning                                             # chain-of-thought, folded
+       → call search_location(query='Paris')                 # resolve to lat/long first
+     ▶ result · search_location
+       → call get_current_conditions(latitude=48.85, longitude=2.35)
+     ▶ result · get_current_conditions
+     ▼ weather
+       It's partly cloudy in Paris, 20°C (68°F)…             # model's final answer
     2 tool calls · 412 tokens (350 in / 62 out, 18 reasoning) · $0.0002
+
+Reasoning and tool-result panels start folded so the transcript stays scannable;
+click a `▶` title to unfold one and inspect what the MCP server actually
+returned. The final answer starts unfolded. Only one turn runs at a time — the
+prompt is disabled while the agent works, so steps always appear in order.
 
 After the final answer, a summary line shows the cost of that turn: how many
 tool calls were made and the token/cost breakdown (prompt vs. completion vs.
 reasoning tokens), using the provider-reported cost when available.
 
 The agent loop lives in `agent.py` and is deliberately UI-agnostic: `run_turn`
-is an async generator that *yields* a typed event per step, and the CLI
-(`cli.py`) renders them. Tool definitions are **discovered at runtime** from the
-MCP server (`litellm.experimental_mcp_client.load_mcp_tools`), not hand-written.
+is an async generator that *yields* a typed event per step, and the UI
+(`cli.py`) renders each one as a widget. Adding the Textual front-end needed no
+changes to `agent.py` at all. Tool definitions are **discovered at runtime**
+from the MCP server (`litellm.experimental_mcp_client.load_mcp_tools`), not
+hand-written.
 
 The default model is a reasoning ("thinking") variant, so its chain-of-thought
 (`reasoning_content`) is shown too, in a separate panel from tool calls and the
@@ -75,7 +82,7 @@ or set a default via the environment:
 
     export WEATHER_AGENT_MODEL=openrouter/qwen/qwen3-235b-a22b-thinking-2507
 
-Type `exit` (or Ctrl-D) to quit.
+Press Ctrl-C to quit.
 
 ## Configuration
 
@@ -108,13 +115,13 @@ Then set the env vars for whichever backend(s) you want:
 | Arize AX      | `ARIZE_SPACE_ID`, `ARIZE_API_KEY`               | `ARIZE_PROJECT_NAME`   |
 | Arize Phoenix | `PHOENIX_API_KEY`, `PHOENIX_COLLECTOR_ENDPOINT` | `PHOENIX_PROJECT_NAME` |
 
-The CLI's startup banner shows which backend(s) are active
+The header lines at the top of the transcript show which backend(s) are active
 (`observability: langfuse`, `none`, etc.). This is wired up via
 `litellm.callbacks` (`config.ENABLED_CALLBACKS`) — no changes to the agent
 loop were needed, since litellm logs each completion call automatically.
 
 **Sessions**: each CLI run generates one `session_id` (shown in the startup
-banner as `session: ...` when observability is on) that's attached to every
+transcript header as `session: ...` when observability is on) that's attached to every
 completion call in the conversation, so a Langfuse/Arize session groups all of
 that run's turns. Each turn additionally gets its own `trace_id` — litellm
 defaults to using `session_id` as the trace id too when no `trace_id` is set,
